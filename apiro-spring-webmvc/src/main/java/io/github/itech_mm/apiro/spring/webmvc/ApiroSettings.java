@@ -113,8 +113,9 @@ public final class ApiroSettings {
         if (value != null || resolver == null) {
             return value;
         }
-        String resolved = resolver.resolveStringValue("${" + key + ":}");
-        return resolved == null || resolved.isEmpty() ? null : resolved;
+        String placeholder = "${" + key + ":}";
+        String resolved = resolver.resolveStringValue(placeholder);
+        return resolved == null || resolved.isEmpty() || resolved.equals(placeholder) ? null : resolved;
     }
 
     private static String generate() {
