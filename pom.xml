@@ -7,7 +7,7 @@
 
     <groupId>io.github.itech-mm.apiro</groupId>
     <artifactId>apiro-sdk-parent</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>Apiro SDK Parent</name>
     <description>Parent build for the Apiro SDK modules.</description>

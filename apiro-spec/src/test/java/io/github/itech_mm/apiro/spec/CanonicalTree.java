@@ -30,6 +30,11 @@ final class CanonicalTree {
             endpoints.add(endpoint(endpoint));
         }
         root.put("endpoints", endpoints);
+        List<Object> errors = new ArrayList<>();
+        for (ErrorResponse error : manifest.getErrors()) {
+            errors.add(error(error));
+        }
+        put(root, "errors", errors);
         put(root, "schemas", schemaMap(manifest.getSchemas()));
         return root;
     }
@@ -153,6 +158,11 @@ final class CanonicalTree {
         }
         put(map, "parameters", parameters);
         put(map, "body", body(endpoint.getBody()));
+        List<Object> responses = new ArrayList<>();
+        for (Response response : endpoint.getResponses()) {
+            responses.add(response(response));
+        }
+        put(map, "responses", responses);
         put(map, "security", security(endpoint.getSecurity()));
         put(map, "handler", handler(endpoint.getHandler()));
         return map;
@@ -177,6 +187,24 @@ final class CanonicalTree {
         put(map, "contentType", body.getContentType());
         put(map, "required", body.isRequired());
         put(map, "schema", body.getSchema() == null ? null : schema(body.getSchema()));
+        return map;
+    }
+
+    private static Map<String, Object> response(Response response) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("status", whole(response.getStatus()));
+        put(map, "contentType", response.getContentType());
+        put(map, "schema", response.getSchema() == null ? null : schema(response.getSchema()));
+        return map;
+    }
+
+    private static Map<String, Object> error(ErrorResponse error) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        put(map, "exception", error.getException());
+        put(map, "status", error.getStatus() == null ? null : whole(error.getStatus()));
+        put(map, "contentType", error.getContentType());
+        put(map, "schema", error.getSchema() == null ? null : schema(error.getSchema()));
+        put(map, "handler", handler(error.getHandler()));
         return map;
     }
 

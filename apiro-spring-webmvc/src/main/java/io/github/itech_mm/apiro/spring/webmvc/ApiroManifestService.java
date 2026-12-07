@@ -6,10 +6,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
+import java.util.List;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.BeanFactoryUtils;
 import org.springframework.context.ApplicationContext;
+import org.springframework.util.ClassUtils;
+import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 public final class ApiroManifestService {
@@ -58,11 +62,26 @@ public final class ApiroManifestService {
                 .servletPath(settings.getServletPath())
                 .excludePackages(settings.getExcludePackages())
                 .authentication(settings.getAuthentication())
-                .build(RequestMappings.describe(handlerMapping().getHandlerMethods()));
+                .build(RequestMappings.describe(handlerMapping().getHandlerMethods()), adviceTypes());
         for (String warning : result.getWarnings()) {
             LOG.warn("Apiro manifest: " + warning);
         }
         return ManifestJsonWriter.write(result.getManifest());
+    }
+
+    private List<Class<?>> adviceTypes() {
+        List<Class<?>> types = new ArrayList<>();
+        try {
+            for (String name : context.getBeanNamesForAnnotation(ControllerAdvice.class)) {
+                Class<?> type = context.getType(name);
+                if (type != null) {
+                    types.add(ClassUtils.getUserClass(type));
+                }
+            }
+        } catch (RuntimeException | LinkageError error) {
+            LOG.warn("Apiro manifest: error handlers were not read: " + error);
+        }
+        return types;
     }
 
     private RequestMappingHandlerMapping handlerMapping() {

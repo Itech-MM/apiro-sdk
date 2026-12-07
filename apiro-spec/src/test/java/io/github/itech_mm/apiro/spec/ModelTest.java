@@ -41,6 +41,15 @@ class ModelTest {
         return new Handler().setClassName("C").setMethodName("m").setParameterTypes(Arrays.asList("int"));
     }
 
+    private static Response response() {
+        return new Response().setStatus(200).setContentType("application/json").setSchema(schema());
+    }
+
+    private static ErrorResponse error() {
+        return new ErrorResponse().setException("E").setStatus(409).setContentType("application/json")
+                .setSchema(schema()).setHandler(handler());
+    }
+
     private static Security security() {
         return new Security()
                 .setAuthentication(new Authentication().setStatus("declared").setSchemes(Arrays.asList("bearer")))
@@ -59,13 +68,14 @@ class ModelTest {
         return new Endpoint().setId("id").setMethod("GET").setPath("/p").setGroup("g").setName("n")
                 .setSummary("s").setDeprecated(true).setConsumes(Arrays.asList("a/b"))
                 .setProduces(Arrays.asList("c/d")).setParameters(Arrays.asList(parameter()))
-                .setBody(body()).setSecurity(security()).setHandler(handler());
+                .setBody(body()).setResponses(Arrays.asList(response())).setSecurity(security())
+                .setHandler(handler());
     }
 
     private static Manifest manifest() {
         Manifest manifest = new Manifest().setManifestVersion(1).setGenerator(generator())
                 .setGeneratedAt("2026-01-01T00:00:00Z").setApplication(application())
-                .setEndpoints(Arrays.asList(endpoint()));
+                .setEndpoints(Arrays.asList(endpoint())).setErrors(Arrays.asList(error()));
         manifest.getSchemas().put("S", schema());
         return manifest;
     }
@@ -208,8 +218,36 @@ class ModelTest {
         assertDiffers(endpoint(), endpoint().setProduces(null));
         assertDiffers(endpoint(), endpoint().setParameters(null));
         assertDiffers(endpoint(), endpoint().setBody(null));
+        assertDiffers(endpoint(), endpoint().setResponses(null));
         assertDiffers(endpoint(), endpoint().setSecurity(null));
         assertDiffers(endpoint(), endpoint().setHandler(null));
+    }
+
+    @Test
+    void responseEqualsCoversEveryField() {
+        assertEqualAndSameHash(response(), response());
+        assertDiffers(response(), response().setStatus(201));
+        assertDiffers(response(), response().setContentType("text/plain"));
+        assertDiffers(response(), response().setSchema(null));
+    }
+
+    @Test
+    void errorResponseEqualsCoversEveryField() {
+        assertEqualAndSameHash(error(), error());
+        assertDiffers(error(), error().setException("F"));
+        assertDiffers(error(), error().setStatus(null));
+        assertDiffers(error(), error().setContentType("text/plain"));
+        assertDiffers(error(), error().setSchema(null));
+        assertDiffers(error(), error().setHandler(null));
+    }
+
+    @Test
+    void responsesAndErrorsStartEmptyAndNeverStoreNull() {
+        assertTrue(new Endpoint().getResponses().isEmpty());
+        assertTrue(new Manifest().getErrors().isEmpty());
+        assertTrue(new Endpoint().setResponses(null).getResponses().isEmpty());
+        assertTrue(new Manifest().setErrors(null).getErrors().isEmpty());
+        assertNull(new ErrorResponse().getStatus());
     }
 
     @Test
@@ -220,6 +258,7 @@ class ModelTest {
         assertDiffers(manifest(), manifest().setGeneratedAt("2027-01-01T00:00:00Z"));
         assertDiffers(manifest(), manifest().setApplication(null));
         assertDiffers(manifest(), manifest().setEndpoints(null));
+        assertDiffers(manifest(), manifest().setErrors(null));
         assertDiffers(manifest(), manifest().setSchemas(null));
     }
 

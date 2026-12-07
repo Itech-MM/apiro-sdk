@@ -277,6 +277,79 @@ class ManifestValidatorTest {
         assertTrue(mentions(ManifestValidator.validateCanonical(manifest), "the limit is 500"));
     }
 
+    private static Manifest withResponses(Response... responses) {
+        return valid().setEndpoints(Arrays.asList(endpoint("a", "GET", "/a").setResponses(Arrays.asList(responses))));
+    }
+
+    @Test
+    void anyStatusInRangeIsAccepted() {
+        Manifest manifest = withResponses(new Response().setStatus(100), new Response().setStatus(200),
+                new Response().setStatus(204), new Response().setStatus(599));
+        assertEquals(0, ManifestValidator.validateCanonical(manifest).size());
+    }
+
+    @Test
+    void statusOutsideTheRangeIsReported() {
+        assertTrue(mentions(ManifestValidator.validate(withResponses(new Response().setStatus(0))),
+                ".responses[0].status must be between 100 and 599"));
+        assertTrue(mentions(ManifestValidator.validate(withResponses(new Response().setStatus(600))),
+                "but was 600"));
+    }
+
+    @Test
+    void repeatedStatusAndContentTypeIsReported() {
+        Manifest manifest = withResponses(new Response().setStatus(200).setContentType("a/b"),
+                new Response().setStatus(200).setContentType("a/b"));
+        assertTrue(mentions(ManifestValidator.validate(manifest), "repeats status 200"));
+        Manifest differentType = withResponses(new Response().setStatus(200).setContentType("a/b"),
+                new Response().setStatus(200).setContentType("a/c"));
+        assertEquals(0, ManifestValidator.validate(differentType).size());
+    }
+
+    @Test
+    void responseSchemaRefMustResolve() {
+        Manifest manifest = withResponses(new Response().setStatus(200).setSchema(new Schema().setRef("Missing")));
+        assertTrue(mentions(ManifestValidator.validate(manifest), "refers to unknown schema 'Missing'"));
+    }
+
+    @Test
+    void unsortedResponsesAreOnlyACanonicalProblem() {
+        Manifest manifest = withResponses(new Response().setStatus(404), new Response().setStatus(200));
+        assertEquals(0, ManifestValidator.validate(manifest).size());
+        assertTrue(mentions(ManifestValidator.validateCanonical(manifest), ".responses[1] is out of order"));
+    }
+
+    @Test
+    void errorNeedsAnExceptionAndAStatusInRangeWhenGiven() {
+        Manifest manifest = valid().setErrors(Arrays.asList(new ErrorResponse().setStatus(700)));
+        List<String> problems = ManifestValidator.validate(manifest);
+        assertTrue(mentions(problems, "errors[0].exception is required"));
+        assertTrue(mentions(problems, "errors[0].status must be between 100 and 599"));
+        assertEquals(0, ManifestValidator.validate(
+                valid().setErrors(Arrays.asList(new ErrorResponse().setException("E")))).size());
+    }
+
+    @Test
+    void errorSchemaRefMustResolveAndNullEntriesAreReported() {
+        Manifest manifest = valid().setErrors(Arrays.asList(
+                new ErrorResponse().setException("E").setSchema(new Schema().setRef("Missing")), null));
+        List<String> problems = ManifestValidator.validate(manifest);
+        assertTrue(mentions(problems, "errors[0].schema refers to unknown schema"));
+        assertTrue(mentions(problems, "errors[1] is null"));
+    }
+
+    @Test
+    void unsortedErrorsAreOnlyACanonicalProblem() {
+        Manifest manifest = valid().setErrors(Arrays.asList(
+                new ErrorResponse().setException("B"), new ErrorResponse().setException("A")));
+        assertEquals(0, ManifestValidator.validate(manifest).size());
+        assertTrue(mentions(ManifestValidator.validateCanonical(manifest), "errors[1] is out of order"));
+        Manifest byStatus = valid().setErrors(Arrays.asList(
+                new ErrorResponse().setException("A").setStatus(200), new ErrorResponse().setException("A"),
+                new ErrorResponse().setException("A").setStatus(404)));
+        assertTrue(mentions(ManifestValidator.validateCanonical(byStatus), "errors[1] is out of order"));
+    }
+
     @Test
     void settersCopyCollectionsAndNeverStoreNull() {
         Endpoint endpoint = new Endpoint().setConsumes(null);

@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 
 class ExamplesTest {
     private static final List<String> EXAMPLES = Arrays.asList(
-            "minimal.json", "orders.json", "conditions.json", "methodless.json", "generics.json", "security.json");
+            "minimal.json", "orders.json", "conditions.json", "methodless.json", "generics.json", "security.json", "responses.json");
 
     static Stream<String> examples() {
         return EXAMPLES.stream();
@@ -92,6 +92,16 @@ class ExamplesTest {
                     + handler.getMethodName() + "(" + String.join(",", handler.getParameterTypes()) + ")";
             assertEquals(expected, endpoint.getId());
         }
+    }
+
+    @Test
+    void responsesExampleCarriesDeclaredResponsesAndErrors() throws IOException {
+        Manifest manifest = ManifestJsonReader.read(read("responses.json"));
+        assertEquals(204, manifest.getEndpoints().get(0).getResponses().get(0).getStatus());
+        assertNull(manifest.getEndpoints().get(0).getResponses().get(0).getSchema());
+        assertEquals(2, manifest.getErrors().size());
+        assertNull(manifest.getErrors().get(0).getStatus());
+        assertEquals(Integer.valueOf(200), manifest.getErrors().get(1).getStatus());
     }
 
     @Test

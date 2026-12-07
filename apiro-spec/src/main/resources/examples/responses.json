@@ -1,0 +1,121 @@
+{
+  "manifestVersion": 1,
+  "source": "runtime",
+  "generator": {
+    "name": "apiro-spring-webmvc"
+  },
+  "endpoints": [
+    {
+      "id": "DELETE /pets/{id}#com.shop.PetController.remove(java.lang.Long)",
+      "method": "DELETE",
+      "path": "/pets/{id}",
+      "group": "PetController",
+      "name": "remove",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "responses": [
+        {
+          "status": 204
+        }
+      ],
+      "handler": {
+        "className": "com.shop.PetController",
+        "methodName": "remove",
+        "parameterTypes": [
+          "java.lang.Long"
+        ]
+      }
+    },
+    {
+      "id": "GET /pets/{id}#com.shop.PetController.get(java.lang.Long)",
+      "method": "GET",
+      "path": "/pets/{id}",
+      "group": "PetController",
+      "name": "get",
+      "produces": [
+        "application/json"
+      ],
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "responses": [
+        {
+          "status": 200,
+          "contentType": "application/json",
+          "schema": {
+            "ref": "com.shop.Envelope"
+          }
+        }
+      ],
+      "handler": {
+        "className": "com.shop.PetController",
+        "methodName": "get",
+        "parameterTypes": [
+          "java.lang.Long"
+        ]
+      }
+    }
+  ],
+  "errors": [
+    {
+      "exception": "com.shop.ForbiddenException",
+      "contentType": "application/json",
+      "schema": {
+        "ref": "com.shop.Envelope"
+      },
+      "handler": {
+        "className": "com.shop.ErrorAdvice",
+        "methodName": "forbidden",
+        "parameterTypes": [
+          "com.shop.ForbiddenException"
+        ]
+      }
+    },
+    {
+      "exception": "com.shop.NotFoundException",
+      "status": 200,
+      "contentType": "application/json",
+      "schema": {
+        "ref": "com.shop.Envelope"
+      },
+      "handler": {
+        "className": "com.shop.ErrorAdvice",
+        "methodName": "notFound",
+        "parameterTypes": [
+          "com.shop.NotFoundException"
+        ]
+      }
+    }
+  ],
+  "schemas": {
+    "com.shop.Envelope": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "data": {
+          "type": "any"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
