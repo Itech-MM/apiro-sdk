@@ -27,7 +27,7 @@ public class ApiroManifestController {
     @GetMapping(PATH)
     public ResponseEntity<byte[]> manifest(@RequestHeader(name = TOKEN_HEADER, required = false) String token) {
         if (!settings.accepts(token)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED.value()).cacheControl(CacheControl.noStore()).build();
         }
         return ResponseEntity.ok()
                 .contentType(JSON_UTF8)
