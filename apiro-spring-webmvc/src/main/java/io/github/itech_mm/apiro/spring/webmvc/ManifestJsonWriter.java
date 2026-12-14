@@ -6,10 +6,12 @@ import io.github.itech_mm.apiro.spec.Authorization;
 import io.github.itech_mm.apiro.spec.Body;
 import io.github.itech_mm.apiro.spec.Conditions;
 import io.github.itech_mm.apiro.spec.Endpoint;
+import io.github.itech_mm.apiro.spec.ErrorResponse;
 import io.github.itech_mm.apiro.spec.Generator;
 import io.github.itech_mm.apiro.spec.Handler;
 import io.github.itech_mm.apiro.spec.Manifest;
 import io.github.itech_mm.apiro.spec.Parameter;
+import io.github.itech_mm.apiro.spec.Response;
 import io.github.itech_mm.apiro.spec.Schema;
 import io.github.itech_mm.apiro.spec.Security;
 import io.github.itech_mm.apiro.spec.SecurityStatus;
@@ -36,6 +38,11 @@ public final class ManifestJsonWriter {
             endpoints.add(endpoint(endpoint));
         }
         root.put("endpoints", endpoints);
+        List<Object> errors = new ArrayList<>();
+        for (ErrorResponse error : manifest.getErrors()) {
+            errors.add(error(error));
+        }
+        put(root, "errors", errors);
         Map<String, Schema> sorted = new TreeMap<>(CodePoints.ORDER);
         sorted.putAll(manifest.getSchemas());
         put(root, "schemas", schemas(sorted));
@@ -96,6 +103,11 @@ public final class ManifestJsonWriter {
         }
         put(map, "parameters", parameters);
         put(map, "body", body(endpoint.getBody()));
+        List<Object> responses = new ArrayList<>();
+        for (Response response : endpoint.getResponses()) {
+            responses.add(response(response));
+        }
+        put(map, "responses", responses);
         put(map, "security", security(endpoint.getSecurity()));
         put(map, "handler", handler(endpoint.getHandler()));
         return map;
@@ -131,6 +143,24 @@ public final class ManifestJsonWriter {
         put(map, "contentType", body.getContentType());
         put(map, "required", body.isRequired());
         put(map, "schema", schema(body.getSchema()));
+        return map;
+    }
+
+    private static Map<String, Object> response(Response response) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("status", response.getStatus());
+        put(map, "contentType", response.getContentType());
+        put(map, "schema", schema(response.getSchema()));
+        return map;
+    }
+
+    private static Map<String, Object> error(ErrorResponse error) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        put(map, "exception", error.getException());
+        put(map, "status", error.getStatus());
+        put(map, "contentType", error.getContentType());
+        put(map, "schema", schema(error.getSchema()));
+        put(map, "handler", handler(error.getHandler()));
         return map;
     }
 

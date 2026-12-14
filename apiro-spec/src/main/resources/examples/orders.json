@@ -20,6 +20,11 @@
       "group": "HealthController",
       "name": "health",
       "produces": ["text/plain"],
+      "responses": [
+        {
+          "status": 200
+        }
+      ],
       "handler": {
         "className": "com.shop.HealthController",
         "methodName": "health"
@@ -57,6 +62,11 @@
         "required": true,
         "schema": { "ref": "com.shop.CreateOrder" }
       },
+      "responses": [
+        {
+          "status": 200
+        }
+      ],
       "security": {
         "authentication": { "status": "declared", "schemes": ["bearer"], "source": "configuration" },
         "authorization": { "status": "declared", "access": "restricted", "source": "method-annotation" }
@@ -81,6 +91,11 @@
           "in": "path",
           "required": true,
           "schema": { "type": "integer", "format": "int64" }
+        }
+      ],
+      "responses": [
+        {
+          "status": 200
         }
       ],
       "security": {

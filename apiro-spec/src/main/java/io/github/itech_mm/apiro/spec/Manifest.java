@@ -13,6 +13,7 @@ public final class Manifest {
     private String generatedAt;
     private Application application;
     private List<Endpoint> endpoints = new ArrayList<>();
+    private List<ErrorResponse> errors = new ArrayList<>();
     private Map<String, Schema> schemas = new LinkedHashMap<>();
 
     public int getManifestVersion() {
@@ -69,6 +70,15 @@ public final class Manifest {
         return this;
     }
 
+    public List<ErrorResponse> getErrors() {
+        return errors;
+    }
+
+    public Manifest setErrors(List<ErrorResponse> errors) {
+        this.errors = errors == null ? new ArrayList<>() : new ArrayList<>(errors);
+        return this;
+    }
+
     public Map<String, Schema> getSchemas() {
         return schemas;
     }
@@ -93,12 +103,13 @@ public final class Manifest {
                 && Objects.equals(generatedAt, other.generatedAt)
                 && Objects.equals(application, other.application)
                 && Objects.equals(endpoints, other.endpoints)
+                && Objects.equals(errors, other.errors)
                 && Objects.equals(schemas, other.schemas);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(manifestVersion, source, generator, generatedAt, application, endpoints, schemas);
+        return Objects.hash(manifestVersion, source, generator, generatedAt, application, endpoints, errors, schemas);
     }
 
     @Override
@@ -110,6 +121,7 @@ public final class Manifest {
                 ", generatedAt=" + generatedAt +
                 ", application=" + application +
                 ", endpoints=" + endpoints +
+                ", errors=" + errors +
                 ", schemas=" + schemas +
                 "}";
     }

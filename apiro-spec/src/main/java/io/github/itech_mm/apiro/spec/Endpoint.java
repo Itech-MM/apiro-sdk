@@ -20,6 +20,7 @@ public final class Endpoint {
     private Conditions conditions;
     private List<Parameter> parameters = new ArrayList<>();
     private Body body;
+    private List<Response> responses = new ArrayList<>();
     private Security security;
     private Handler handler;
 
@@ -140,6 +141,15 @@ public final class Endpoint {
         return this;
     }
 
+    public List<Response> getResponses() {
+        return responses;
+    }
+
+    public Endpoint setResponses(List<Response> responses) {
+        this.responses = responses == null ? new ArrayList<>() : new ArrayList<>(responses);
+        return this;
+    }
+
     public Security getSecurity() {
         return security;
     }
@@ -180,13 +190,14 @@ public final class Endpoint {
                 && Objects.equals(conditions, other.conditions)
                 && Objects.equals(parameters, other.parameters)
                 && Objects.equals(body, other.body)
+                && Objects.equals(responses, other.responses)
                 && Objects.equals(security, other.security)
                 && Objects.equals(handler, other.handler);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, method, path, pattern, group, name, summary, deprecated, consumes, produces, conditions, parameters, body, security, handler);
+        return Objects.hash(id, method, path, pattern, group, name, summary, deprecated, consumes, produces, conditions, parameters, body, responses, security, handler);
     }
 
     @Override
@@ -205,6 +216,7 @@ public final class Endpoint {
                 ", conditions=" + conditions +
                 ", parameters=" + parameters +
                 ", body=" + body +
+                ", responses=" + responses +
                 ", security=" + security +
                 ", handler=" + handler +
                 "}";

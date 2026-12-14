@@ -20,6 +20,11 @@
           }
         }
       ],
+      "responses": [
+        {
+          "status": 200
+        }
+      ],
       "handler": {
         "className": "com.shop.WebhookController",
         "methodName": "receive",

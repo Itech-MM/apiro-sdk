@@ -19,20 +19,30 @@ jobs:
       - run: mvn -B -ntp verify
 
   webmvc-plain:
-    name: plain Spring MVC ${{ matrix.spring }}
+    name: plain Spring MVC ${{ matrix.spring }} on JDK ${{ matrix.java }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        spring: [5.3.39, 6.2.0, 7.0.0]
+        include:
+          - { spring: 4.3.30.RELEASE, java: 8 }
+          - { spring: 5.3.39, java: 17 }
+          - { spring: 6.2.0, java: 17 }
+          - { spring: 7.0.0, java: 17 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: |
+            8
+            17
           cache: maven
-      - run: mvn -B -ntp verify -pl apiro-spring-webmvc -am -Dspring.framework.version=${{ matrix.spring }}
+      - name: Test Spring MVC
+        run: |
+          JVM=""
+          if [ "${{ matrix.java }}" = "8" ]; then JVM="-Djvm=$JAVA_HOME_8_X64/bin/java"; fi
+          mvn -B -ntp verify -pl apiro-spring-webmvc -am -Dspring.framework.version=${{ matrix.spring }} $JVM
 
   boot:
     name: Boot ${{ matrix.boot }} on JDK ${{ matrix.java }}

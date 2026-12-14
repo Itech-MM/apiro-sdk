@@ -16,7 +16,7 @@ import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.LinkedHashMap;
+import java.util.TreeMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,7 +31,7 @@ final class SchemaMapper {
     private static final String JSON_PROPERTY = "com.fasterxml.jackson.annotation.JsonProperty";
     private static final String JSON_IGNORE = "com.fasterxml.jackson.annotation.JsonIgnore";
 
-    private final Map<String, Schema> named = new LinkedHashMap<>();
+    private final Map<String, Schema> named = new TreeMap<>(CodePoints.ORDER);
     private final Set<String> warnings;
 
     SchemaMapper(Set<String> warnings) {
@@ -165,7 +165,7 @@ final class SchemaMapper {
             return ResolvableType.forClass((Class<?>) type);
         }
         if (type instanceof TypeVariable) {
-            TypeVariable<?>[] variables = owner.resolve(Object.class).getTypeParameters();
+            TypeVariable<?>[] variables = Annotations.resolve(owner, Object.class).getTypeParameters();
             for (int i = 0; i < variables.length; i++) {
                 if (variables[i].equals(type) && owner.getGeneric(i).resolve() != null) {
                     return owner.getGeneric(i);
@@ -189,7 +189,7 @@ final class SchemaMapper {
     }
 
     private static String name(ResolvableType type, boolean simple, int level) {
-        Class<?> raw = type.resolve(Object.class);
+        Class<?> raw = Annotations.resolve(type, Object.class);
         if (raw.isArray()) {
             return name(type.getComponentType(), simple, level + 1) + "[]";
         }

@@ -24,6 +24,11 @@
           }
         }
       ],
+      "responses": [
+        {
+          "status": 200
+        }
+      ],
       "handler": {
         "className": "com.shop.FileController",
         "methodName": "download",
@@ -43,6 +48,11 @@
           "version=1"
         ]
       },
+      "responses": [
+        {
+          "status": 200
+        }
+      ],
       "handler": {
         "className": "com.shop.ReportController",
         "methodName": "listV1"
@@ -59,6 +69,11 @@
           "version=2"
         ]
       },
+      "responses": [
+        {
+          "status": 200
+        }
+      ],
       "handler": {
         "className": "com.shop.ReportController",
         "methodName": "listV2"
@@ -72,6 +87,11 @@
       "name": "importJson",
       "consumes": [
         "application/json"
+      ],
+      "responses": [
+        {
+          "status": 200
+        }
       ],
       "handler": {
         "className": "com.shop.ReportController",
@@ -95,6 +115,11 @@
           "ApiVersionRequestCondition"
         ]
       },
+      "responses": [
+        {
+          "status": 200
+        }
+      ],
       "handler": {
         "className": "com.shop.ReportController",
         "methodName": "importXml"

@@ -114,7 +114,7 @@ final class ManifestJsonReader {
 
     private static Manifest manifest(Object value, String path) {
         Map<String, Object> map = object(value, path, "manifestVersion", "source", "generator", "generatedAt",
-                "application", "endpoints", "schemas");
+                "application", "endpoints", "errors", "schemas");
         Manifest manifest = new Manifest();
         Integer version = whole(map, "manifestVersion", path);
         if (version != null) {
@@ -135,6 +135,14 @@ final class ManifestJsonReader {
                 endpoints.add(endpoint(items.get(i), path + ".endpoints[" + i + "]"));
             }
             manifest.setEndpoints(endpoints);
+        }
+        if (map.containsKey("errors")) {
+            List<Object> items = list(map.get("errors"), path + ".errors");
+            List<ErrorResponse> errors = new ArrayList<>();
+            for (int i = 0; i < items.size(); i++) {
+                errors.add(error(items.get(i), path + ".errors[" + i + "]"));
+            }
+            manifest.setErrors(errors);
         }
         if (map.containsKey("schemas")) {
             manifest.setSchemas(schemaMap(map.get("schemas"), path + ".schemas"));
@@ -162,7 +170,7 @@ final class ManifestJsonReader {
     private static Endpoint endpoint(Object value, String path) {
         Map<String, Object> map = object(value, path, "id", "method", "path", "pattern", "group", "name", "summary",
                 "deprecated", "consumes", "produces", "conditions",
-                "parameters", "body", "security", "handler");
+                "parameters", "body", "responses", "security", "handler");
         Endpoint endpoint = new Endpoint()
                 .setId(text(map, "id", path))
                 .setMethod(text(map, "method", path))
@@ -190,6 +198,14 @@ final class ManifestJsonReader {
         }
         if (map.containsKey("body")) {
             endpoint.setBody(body(map.get("body"), path + ".body"));
+        }
+        if (map.containsKey("responses")) {
+            List<Object> items = list(map.get("responses"), path + ".responses");
+            List<Response> responses = new ArrayList<>();
+            for (int i = 0; i < items.size(); i++) {
+                responses.add(response(items.get(i), path + ".responses[" + i + "]"));
+            }
+            endpoint.setResponses(responses);
         }
         if (map.containsKey("security")) {
             endpoint.setSecurity(security(map.get("security"), path + ".security"));
@@ -229,6 +245,34 @@ final class ManifestJsonReader {
             body.setSchema(schema(map.get("schema"), path + ".schema"));
         }
         return body;
+    }
+
+    private static Response response(Object value, String path) {
+        Map<String, Object> map = object(value, path, "status", "contentType", "schema");
+        Response response = new Response().setContentType(text(map, "contentType", path));
+        Integer status = whole(map, "status", path);
+        if (status != null) {
+            response.setStatus(status);
+        }
+        if (map.containsKey("schema")) {
+            response.setSchema(schema(map.get("schema"), path + ".schema"));
+        }
+        return response;
+    }
+
+    private static ErrorResponse error(Object value, String path) {
+        Map<String, Object> map = object(value, path, "exception", "status", "contentType", "schema", "handler");
+        ErrorResponse error = new ErrorResponse()
+                .setException(text(map, "exception", path))
+                .setStatus(whole(map, "status", path))
+                .setContentType(text(map, "contentType", path));
+        if (map.containsKey("schema")) {
+            error.setSchema(schema(map.get("schema"), path + ".schema"));
+        }
+        if (map.containsKey("handler")) {
+            error.setHandler(handler(map.get("handler"), path + ".handler"));
+        }
+        return error;
     }
 
     private static Conditions conditions(Object value, String path) {

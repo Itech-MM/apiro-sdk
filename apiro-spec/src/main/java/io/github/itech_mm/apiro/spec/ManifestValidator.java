@@ -54,6 +54,10 @@ public final class ManifestValidator {
         for (int i = 0; i < endpoints.size(); i++) {
             checkEndpoint("endpoints[" + i + "]", endpoints.get(i), schemas, seenIds, problems, canonical);
         }
+        List<ErrorResponse> errors = manifest.getErrors();
+        for (int i = 0; i < errors.size(); i++) {
+            checkError("errors[" + i + "]", errors.get(i), schemas, problems, canonical);
+        }
         for (Map.Entry<String, Schema> entry : schemas.entrySet()) {
             checkSchema("schemas." + entry.getKey(), entry.getValue(), schemas, problems,
                     new IdentityHashMap<Schema, Boolean>(), canonical);
@@ -86,6 +90,14 @@ public final class ManifestValidator {
                 && isBlank(application.getServletPath())) {
             problems.add("application is empty and must be omitted");
         }
+        List<ErrorResponse> errors = manifest.getErrors();
+        for (int i = 1; i < errors.size(); i++) {
+            ErrorResponse previous = errors.get(i - 1);
+            ErrorResponse current = errors.get(i);
+            if (previous != null && current != null && compareError(previous, current) > 0) {
+                problems.add("errors[" + i + "] is out of order: errors must be sorted by exception, then status, then handler");
+            }
+        }
         checkSorted("schemas", new ArrayList<>(manifest.getSchemas().keySet()), problems);
         if (manifest.getSchemas().size() > MAX_SCHEMAS) {
             problems.add("schemas has " + manifest.getSchemas().size() + " entries but the limit is " + MAX_SCHEMAS);
@@ -98,6 +110,14 @@ public final class ManifestValidator {
         }
         checkSorted(where + ".consumes", endpoint.getConsumes(), problems);
         checkSorted(where + ".produces", endpoint.getProduces(), problems);
+        List<Response> responses = endpoint.getResponses();
+        for (int i = 1; i < responses.size(); i++) {
+            Response previous = responses.get(i - 1);
+            Response current = responses.get(i);
+            if (previous != null && current != null && compareResponse(previous, current) > 0) {
+                problems.add(where + ".responses[" + i + "] is out of order: responses must be sorted by status, then contentType");
+            }
+        }
         Conditions conditions = endpoint.getConditions();
         if (conditions != null) {
             if (conditions.getParams().isEmpty() && conditions.getHeaders().isEmpty()
@@ -157,6 +177,35 @@ public final class ManifestValidator {
             i += Character.charCount(x);
         }
         return left.length() - right.length();
+    }
+
+    private static int compareResponse(Response a, Response b) {
+        if (a.getStatus() != b.getStatus()) {
+            return a.getStatus() < b.getStatus() ? -1 : 1;
+        }
+        return compareCodePoints(a.getContentType(), b.getContentType());
+    }
+
+    private static int compareError(ErrorResponse a, ErrorResponse b) {
+        int byException = compareCodePoints(a.getException(), b.getException());
+        if (byException != 0) {
+            return byException;
+        }
+        int left = a.getStatus() == null ? 0 : a.getStatus();
+        int right = b.getStatus() == null ? 0 : b.getStatus();
+        if (left != right) {
+            return left < right ? -1 : 1;
+        }
+        int byClass = compareCodePoints(handlerClass(a), handlerClass(b));
+        return byClass != 0 ? byClass : compareCodePoints(handlerMethod(a), handlerMethod(b));
+    }
+
+    private static String handlerClass(ErrorResponse error) {
+        return error.getHandler() == null ? null : error.getHandler().getClassName();
+    }
+
+    private static String handlerMethod(ErrorResponse error) {
+        return error.getHandler() == null ? null : error.getHandler().getMethodName();
     }
 
     private static int compareRoute(Endpoint a, Endpoint b) {
@@ -237,6 +286,54 @@ public final class ManifestValidator {
         if (endpoint.getBody() != null && endpoint.getBody().getSchema() != null) {
             checkSchema(where + ".body.schema", endpoint.getBody().getSchema(), schemas, problems,
                     new IdentityHashMap<Schema, Boolean>(), canonical);
+        }
+        checkResponses(where, endpoint.getResponses(), schemas, problems, canonical);
+    }
+
+    private static void checkResponses(String where, List<Response> responses, Map<String, Schema> schemas,
+                                       List<String> problems, boolean canonical) {
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < responses.size(); i++) {
+            Response response = responses.get(i);
+            String responseWhere = where + ".responses[" + i + "]";
+            if (response == null) {
+                problems.add(responseWhere + " is null");
+                continue;
+            }
+            checkStatus(responseWhere + ".status", response.getStatus(), problems);
+            if (!seen.add(response.getStatus() + "|" + nullToEmpty(response.getContentType()))) {
+                problems.add(responseWhere + " repeats status " + response.getStatus() + " and contentType "
+                        + response.getContentType());
+            }
+            if (response.getSchema() != null) {
+                checkSchema(responseWhere + ".schema", response.getSchema(), schemas, problems,
+                        new IdentityHashMap<Schema, Boolean>(), canonical);
+            }
+        }
+    }
+
+    private static void checkError(String where, ErrorResponse error, Map<String, Schema> schemas,
+                                   List<String> problems, boolean canonical) {
+        if (error == null) {
+            problems.add(where + " is null");
+            return;
+        }
+        if (isBlank(error.getException())) {
+            problems.add(where + ".exception is required");
+        }
+        if (error.getStatus() != null) {
+            checkStatus(where + ".status", error.getStatus(), problems);
+        }
+        if (error.getSchema() != null) {
+            checkSchema(where + ".schema", error.getSchema(), schemas, problems,
+                    new IdentityHashMap<Schema, Boolean>(), canonical);
+        }
+    }
+
+    private static void checkStatus(String where, int status, List<String> problems) {
+        if (status < Response.MIN_STATUS || status > Response.MAX_STATUS) {
+            problems.add(where + " must be between " + Response.MIN_STATUS + " and " + Response.MAX_STATUS
+                    + " but was " + status);
         }
     }
 

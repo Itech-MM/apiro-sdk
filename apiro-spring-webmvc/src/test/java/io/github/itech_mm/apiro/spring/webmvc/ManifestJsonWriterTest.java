@@ -3,8 +3,10 @@ package io.github.itech_mm.apiro.spring.webmvc;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.itech_mm.apiro.spec.Endpoint;
+import io.github.itech_mm.apiro.spec.ErrorResponse;
 import io.github.itech_mm.apiro.spec.Generator;
 import io.github.itech_mm.apiro.spec.Manifest;
+import io.github.itech_mm.apiro.spec.Response;
 import io.github.itech_mm.apiro.spec.Schema;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,20 @@ class ManifestJsonWriterTest {
 
         assertEquals("{\"manifestVersion\":1,\"generator\":{\"name\":\"t\"},\"endpoints\":"
                 + "[{\"id\":\"a\",\"method\":\"GET\",\"path\":\"/a\"}]}", ManifestJsonWriter.write(manifest));
+    }
+
+    @Test
+    void writesResponsesAfterBodyAndErrorsAfterEndpoints() {
+        Manifest manifest = manifest().setEndpoints(Arrays.asList(new Endpoint().setId("a").setMethod("GET")
+                .setPath("/a").setResponses(Arrays.asList(new Response().setStatus(204),
+                        new Response().setStatus(200).setContentType("application/json")
+                                .setSchema(new Schema().setType("object"))))))
+                .setErrors(Arrays.asList(new ErrorResponse().setException("E").setStatus(200)));
+
+        assertEquals("{\"manifestVersion\":1,\"generator\":{\"name\":\"t\"},\"endpoints\":"
+                + "[{\"id\":\"a\",\"method\":\"GET\",\"path\":\"/a\",\"responses\":[{\"status\":204},"
+                + "{\"status\":200,\"contentType\":\"application/json\",\"schema\":{\"type\":\"object\"}}]}],"
+                + "\"errors\":[{\"exception\":\"E\",\"status\":200}]}", ManifestJsonWriter.write(manifest));
     }
 
     @Test

@@ -17,6 +17,11 @@
           "ref": "com.admin.dto.User"
         }
       },
+      "responses": [
+        {
+          "status": 200
+        }
+      ],
       "handler": {
         "className": "com.admin.AdminController",
         "methodName": "create",
@@ -37,6 +42,11 @@
           "ref": "com.shop.dto.User"
         }
       },
+      "responses": [
+        {
+          "status": 200
+        }
+      ],
       "handler": {
         "className": "com.shop.UserController",
         "methodName": "create",
@@ -57,6 +67,11 @@
           "ref": "com.shop.ApiResponse<com.shop.Order>"
         }
       },
+      "responses": [
+        {
+          "status": 200
+        }
+      ],
       "handler": {
         "className": "com.shop.WrapperController",
         "methodName": "order",
@@ -77,6 +92,11 @@
           "ref": "com.shop.ApiResponse<com.shop.dto.User>"
         }
       },
+      "responses": [
+        {
+          "status": 200
+        }
+      ],
       "handler": {
         "className": "com.shop.WrapperController",
         "methodName": "user",

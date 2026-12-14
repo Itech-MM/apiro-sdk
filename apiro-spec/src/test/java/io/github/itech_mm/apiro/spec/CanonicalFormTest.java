@@ -57,6 +57,28 @@ class CanonicalFormTest {
     }
 
     @Test
+    void responsesAreWrittenAfterBodyAndStatusIsAWholeNumber() {
+        assertNull(CanonicalTree.drift(manifest(
+                ",\"responses\":[{\"status\":200,\"contentType\":\"application/json\"},{\"status\":204}]")));
+        assertNotNull(CanonicalTree.drift(manifest(",\"responses\":[]")));
+        assertNotNull(CanonicalTree.drift(manifest(",\"responses\":[{\"status\":204}],\"body\":{}")));
+    }
+
+    @Test
+    void errorsAreWrittenAfterEndpoints() {
+        assertNull(CanonicalTree.drift("{\"manifestVersion\":1,\"generator\":{\"name\":\"t\"},\"endpoints\":[],"
+                + "\"errors\":[{\"exception\":\"E\",\"status\":200}]}"));
+        assertNotNull(CanonicalTree.drift("{\"manifestVersion\":1,\"generator\":{\"name\":\"t\"},\"endpoints\":[],"
+                + "\"errors\":[]}"));
+    }
+
+    @Test
+    void responseStatusWithADecimalPointIsRejected() {
+        assertThrows(IllegalArgumentException.class,
+                () -> ManifestJsonReader.read(manifest(",\"responses\":[{\"status\":200.0}]")));
+    }
+
+    @Test
     void fieldOrderIsDrift() {
         assertNotNull(CanonicalTree.drift("{\"generator\":{\"name\":\"t\"},\"manifestVersion\":1,\"endpoints\":[]}"));
     }
