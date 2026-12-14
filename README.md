@@ -7,6 +7,10 @@
 
 Apiro SDK reads your Spring MVC or Spring Boot controllers at runtime and serves a list of their endpoints, called the manifest, at `GET /apiro/manifest`. It can also write the manifest to a file. [Apiro Desktop and CLI](https://github.com/flexitech-mm/apiro) import it to sync your routes, parameters, request schemas, validation rules and security metadata, so you don't have to maintain a separate spec file. The endpoint is protected by a token, and the output is deterministic.
 
+> [!TIP]
+> ### 👋 Welcome, developers
+> We'd love your help making the Apiro SDK better, especially by bringing it to more languages. If you work with Python, .NET, Go, Node.js, PHP, Ruby, Rust or anything else, start with the **[SDK development guide](docs/building-an-sdk.md)**. An early prototype is welcome too.
+
 ---
 
 ## Why Apiro SDK?
