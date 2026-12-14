@@ -5,6 +5,12 @@ on:
     branches: [main, develop]
   pull_request:
 
+env:
+  MAVEN_RETRY_OPTS: >-
+    -Daether.connector.http.retryHandler.count=5
+    -Daether.connector.http.retryHandler.interval=2000
+    -Dmaven.artifact.threads=2
+
 jobs:
   verify:
     name: all modules (JDK 17)
@@ -16,13 +22,46 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: maven
-      - run: mvn -B -ntp verify
+      - name: Configure resilient Maven mirror
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.m2"
+          cat <<'XML' > "$HOME/.m2/settings.xml"
+          <settings>
+            <profiles>
+              <profile>
+                <id>google-maven-central</id>
+                <repositories>
+                  <repository>
+                    <id>google-maven-central</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <releases><enabled>true</enabled></releases>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </repository>
+                </repositories>
+                <pluginRepositories>
+                  <pluginRepository>
+                    <id>google-maven-central</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <releases><enabled>true</enabled></releases>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </pluginRepository>
+                </pluginRepositories>
+              </profile>
+            </profiles>
+            <activeProfiles>
+              <activeProfile>google-maven-central</activeProfile>
+            </activeProfiles>
+          </settings>
+          XML
+      - run: mvn -B -ntp $MAVEN_RETRY_OPTS verify
 
   webmvc-plain:
     name: plain Spring MVC ${{ matrix.spring }} on JDK ${{ matrix.java }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include:
           - { spring: 4.3.30.RELEASE, java: 8 }
@@ -38,17 +77,51 @@ jobs:
             8
             17
           cache: maven
+      - name: Configure resilient Maven mirror
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.m2"
+          cat <<'XML' > "$HOME/.m2/settings.xml"
+          <settings>
+            <profiles>
+              <profile>
+                <id>google-maven-central</id>
+                <repositories>
+                  <repository>
+                    <id>google-maven-central</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <releases><enabled>true</enabled></releases>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </repository>
+                </repositories>
+                <pluginRepositories>
+                  <pluginRepository>
+                    <id>google-maven-central</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <releases><enabled>true</enabled></releases>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </pluginRepository>
+                </pluginRepositories>
+              </profile>
+            </profiles>
+            <activeProfiles>
+              <activeProfile>google-maven-central</activeProfile>
+            </activeProfiles>
+          </settings>
+          XML
       - name: Test Spring MVC
+        shell: bash
         run: |
           JVM=""
           if [ "${{ matrix.java }}" = "8" ]; then JVM="-Djvm=$JAVA_HOME_8_X64/bin/java"; fi
-          mvn -B -ntp verify -pl apiro-spring-webmvc -am -Dspring.framework.version=${{ matrix.spring }} $JVM
+          mvn -B -ntp $MAVEN_RETRY_OPTS verify -pl apiro-spring-webmvc -am -Dspring.framework.version=${{ matrix.spring }} $JVM
 
   boot:
     name: Boot ${{ matrix.boot }} on JDK ${{ matrix.java }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         include:
           - { boot: 2.7.18, java: 8 }
@@ -66,10 +139,44 @@ jobs:
             8
             17
           cache: maven
+      - name: Configure resilient Maven mirror
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.m2"
+          cat <<'XML' > "$HOME/.m2/settings.xml"
+          <settings>
+            <profiles>
+              <profile>
+                <id>google-maven-central</id>
+                <repositories>
+                  <repository>
+                    <id>google-maven-central</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <releases><enabled>true</enabled></releases>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </repository>
+                </repositories>
+                <pluginRepositories>
+                  <pluginRepository>
+                    <id>google-maven-central</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <releases><enabled>true</enabled></releases>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </pluginRepository>
+                </pluginRepositories>
+              </profile>
+            </profiles>
+            <activeProfiles>
+              <activeProfile>google-maven-central</activeProfile>
+            </activeProfiles>
+          </settings>
+          XML
       - name: Build upstream modules
-        run: mvn -B -ntp install -DskipTests -pl apiro-spring-webmvc -am
+        shell: bash
+        run: mvn -B -ntp $MAVEN_RETRY_OPTS install -DskipTests -pl apiro-spring-webmvc -am
       - name: Test starter
+        shell: bash
         run: |
           JVM=""
           if [ "${{ matrix.java }}" = "8" ]; then JVM="-Djvm=$JAVA_HOME_8_X64/bin/java"; fi
-          mvn -B -ntp verify -pl apiro-spring-boot-starter -Dspring.boot.baseline=${{ matrix.boot }} $JVM
+          mvn -B -ntp $MAVEN_RETRY_OPTS verify -pl apiro-spring-boot-starter -Dspring.boot.baseline=${{ matrix.boot }} $JVM
