@@ -1,20 +1,21 @@
-# Build an Apiro SDK for Your Language
+# Build an Apiro SDK for your language
 
-Want to bring **[Apiro Desktop & CLI](https://github.com/flexitech-mm/apiro)** to **Python (Django / FastAPI / Flask)**, **C# / .NET**, **Go**, **Node.js / TypeScript**, **PHP (Laravel)**, **Ruby (Rails)**, or **Rust**?
+Do you want to use [Apiro Desktop and CLI](https://github.com/flexitech-mm/apiro) with Python (Django, FastAPI, Flask), C# / .NET, Go, Node.js / TypeScript, PHP (Laravel), Ruby (Rails) or Rust?
 
-**Community SDKs are warmly welcomed!** You are completely free to design your library in whatever way feels most natural for your language and framework—choose your own package name, architecture, config style, dependencies, and license.
+Community SDKs are welcome. Design your library however feels natural for your language and framework. The package name, architecture, config style, dependencies and license are your choice.
 
-Apiro Desktop and CLI only care about **two things**:
-1. **How they fetch the manifest** (`GET /apiro/manifest` with the `X-Apiro-Token` header, or a local JSON file).
-2. **The final Manifest v1 JSON pattern** returned by your SDK.
+Apiro Desktop and CLI only care about two things:
 
-Everything else is up to you. You can start small (just listing routes and path parameters) and add request schemas, validation rules, or auth detection over time.
+1. How they fetch the manifest (`GET /apiro/manifest` with the `X-Apiro-Token` header, or a local JSON file).
+2. The Manifest v1 JSON your SDK returns.
+
+Everything else is up to you. You can start by listing routes and path parameters, then add request schemas, validation rules or auth detection later.
 
 ---
 
-## 1. The 30-Second Minimal Contract
+## 1. The minimal contract
 
-If your SDK outputs JSON matching this shape, **Apiro Desktop and CLI will import it immediately**:
+Apiro Desktop and CLI can import JSON shaped like this:
 
 ```json
 {
@@ -77,113 +78,114 @@ If your SDK outputs JSON matching this shape, **Apiro Desktop and CLI will impor
 }
 ```
 
-More complete examples (minimal, nested DTOs, generics, conditions, security) are in [`apiro-spec/src/main/resources/examples/`](../apiro-spec/src/main/resources/examples/).
+There are more complete examples (minimal, nested DTOs, generics, conditions, security) in [`apiro-spec/src/main/resources/examples/`](../apiro-spec/src/main/resources/examples/).
 
 ---
 
-## 2. Required Endpoint & Token Contract
+## 2. Endpoint and token contract
 
-If your SDK exposes a live HTTP endpoint (so developers can connect directly from Apiro Desktop or run `apiro import <name> --from http://localhost:8000/apiro/manifest --token ...`):
+This applies if your SDK serves a live HTTP endpoint, so that developers can connect from Apiro Desktop or run `apiro import <name> --from http://localhost:8000/apiro/manifest --token ...`.
 
 | Item | Requirement |
 | --- | --- |
-| **Route** | `GET /apiro/manifest` (under the app's base/context path if mounted under one). |
-| **Auth header** | `X-Apiro-Token` — verify with a constant-time comparison (`hmac.compare_digest` in Python, `CryptographicOperations.FixedTimeEquals` in C#, `subtle.ConstantTimeCompare` in Go, `crypto.timingSafeEqual` in Node.js). |
-| **Invalid / missing token** | Return `401 Unauthorized` with `Cache-Control: no-store`. |
-| **Valid token** | Return `200 OK`, `Content-Type: application/json; charset=utf-8`, and `Cache-Control: no-store`. |
-| **Safe default** | Keep the endpoint **disabled by default** so nobody accidentally exposes internal routes in production. When enabled without a configured token, generate a random token and print it once at startup. |
+| Route | `GET /apiro/manifest` (under the app's base or context path if it's mounted under one). |
+| Auth header | `X-Apiro-Token`. Verify it with a constant-time comparison (`hmac.compare_digest` in Python, `CryptographicOperations.FixedTimeEquals` in C#, `subtle.ConstantTimeCompare` in Go, `crypto.timingSafeEqual` in Node.js). |
+| Invalid or missing token | Return `401 Unauthorized` with `Cache-Control: no-store`. |
+| Valid token | Return `200 OK`, `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-store`. |
+| Safe default | Keep the endpoint disabled by default so nobody exposes internal routes in production by accident. If it's enabled with no token configured, generate a random one and print it once at startup. |
 
-> **Static export also works:** If your tool generates a `.json` file at build/startup time instead of serving HTTP, developers can import it directly with `apiro import <name> --from ./apiro-manifest.json` or **File → Import** in Apiro Desktop.
+> A static file works too. If your tool writes a `.json` file at build or startup time instead of serving HTTP, developers can import it with `apiro import <name> --from ./apiro-manifest.json` or File → Import in Apiro Desktop.
 
 ---
 
-## 3. Required Manifest v1 JSON Pattern
+## 3. Manifest v1 JSON
 
-### Top-Level Fields
+### Top-level fields
 
 | Field | Required? | Notes |
 | --- | --- | --- |
-| `manifestVersion` | **Yes** | Must be integer `1`. |
-| `generator` | **Yes** | Object with at least `"name"` (e.g. `"apiro-django"`). Optional: `version`, `framework`, `frameworkVersion`. |
-| `endpoints` | **Yes** | Array of endpoints (use `[]` if none). |
-| `source` | Optional | `"runtime"`, `"build"`, or `"openapi"`. |
-| `generatedAt` | Optional | UTC ISO-8601 timestamp (e.g. `"2026-12-14T10:15:30Z"`). |
+| `manifestVersion` | Yes | Must be the integer `1`. |
+| `generator` | Yes | Object with at least `"name"` (for example `"apiro-django"`). Optional: `version`, `framework`, `frameworkVersion`. |
+| `endpoints` | Yes | Array of endpoints (use `[]` if there are none). |
+| `source` | Optional | `"runtime"`, `"build"` or `"openapi"`. |
+| `generatedAt` | Optional | UTC ISO-8601 timestamp (for example `"2026-12-14T10:15:30Z"`). |
 | `application` | Optional | `{ "name", "contextPath", "servletPath" }` (omit if empty). |
 | `errors` | Optional | Global error responses (`{ "exception", "status", "contentType", "schema", "handler" }`) from global exception handlers. |
-| `schemas` | Optional | Map of reusable named object schemas referenced via `{"ref": "<key>"}` (max 500 entries). |
+| `schemas` | Optional | Map of reusable named object schemas, referenced with `{"ref": "<key>"}` (max 500 entries). |
 
-### Endpoint Fields
+### Endpoint fields
 
 | Field | Required? | Notes |
 | --- | --- | --- |
-| `id` | **Yes** | Unique string per endpoint (keep it stable across restarts so `apiro update` updates existing requests instead of creating duplicates). |
-| `method` | **Yes** | `"GET"`, `"POST"`, `"PUT"`, `"PATCH"`, `"DELETE"`, `"HEAD"`, `"OPTIONS"`, or `"ANY"`. |
-| `path` | **Yes** | Must start with `/` and use `{paramName}` placeholders (e.g. convert Django `<int:id>` or Gin/Express `:id` to `{id}`). |
-| `pattern` | Optional | Original framework pattern if it differs from `path` (e.g. `/orders/<int:id>/`). |
-| `group` | Optional | Folder name shown in Apiro Desktop (controller, blueprint, router, or module name). |
-| `name` | Optional | Handler/view/action function name. |
-| `summary` | Optional | Short human-readable description or docstring summary. |
+| `id` | Yes | Unique string per endpoint. Keep it the same across restarts so `apiro update` updates existing requests instead of creating duplicates. |
+| `method` | Yes | `"GET"`, `"POST"`, `"PUT"`, `"PATCH"`, `"DELETE"`, `"HEAD"`, `"OPTIONS"` or `"ANY"`. |
+| `path` | Yes | Must start with `/` and use `{paramName}` placeholders (for example, convert Django `<int:id>` or Gin/Express `:id` to `{id}`). |
+| `pattern` | Optional | The framework's original pattern, if it differs from `path` (such as `/orders/<int:id>/`). |
+| `group` | Optional | Folder name shown in Apiro Desktop (controller, blueprint, router or module name). |
+| `name` | Optional | Handler, view or action function name. |
+| `summary` | Optional | Short description or docstring summary. |
 | `deprecated` | Optional | Set `true` only when deprecated (omit when `false`). |
-| `consumes` / `produces` | Optional | Media type arrays (e.g. `["application/json"]`). |
-| `conditions` | Optional | `{ "params": [...], "headers": [...] }` if the framework supports header/query route conditions. |
-| `parameters` | Optional | Array of `{ "name", "in", "required", "defaultValue", "description", "schema" }`. Allowed `in` values: `"path"`, `"query"`, `"header"`, `"cookie"`, `"form"`, `"part"`. Every `{var}` in `path` should have a matching `"in": "path"` entry with `"required": true`. |
+| `consumes` / `produces` | Optional | Arrays of media types (such as `["application/json"]`). |
+| `conditions` | Optional | `{ "params": [...], "headers": [...] }`, if the framework supports route conditions on headers or query values. |
+| `parameters` | Optional | Array of `{ "name", "in", "required", "defaultValue", "description", "schema" }`. `in` can be `"path"`, `"query"`, `"header"`, `"cookie"`, `"form"` or `"part"`. Every `{var}` in `path` should have a matching `"in": "path"` entry with `"required": true`. |
 | `body` | Optional | `{ "contentType", "required", "schema" }`. |
 | `responses` | Optional | Declared endpoint responses (`[{ "status": 200, "contentType": "application/json", "schema": { ... } }]`, status `100`–`599`). |
 | `security` | Optional | `{ "authentication": { "status": "declared", "schemes": ["bearer"], "source": "configuration" }, "authorization": { "status": "declared", "access": "restricted" | "open", "source": "method-annotation" | "class-annotation" } }`. |
 | `handler` | Optional | `{ "className", "methodName", "parameterTypes": [...] }`. |
 
-### Schema Fields
+### Schema fields
 
-Allowed `type` values: `"string"`, `"integer"`, `"number"`, `"boolean"`, `"array"`, `"object"`, `"file"`, `"any"`.
+`type` can be `"string"`, `"integer"`, `"number"`, `"boolean"`, `"array"`, `"object"`, `"file"` or `"any"`.
 
-- **Reference to `schemas`:** Use `{"ref": "SchemaKey"}` on its own (no sibling fields like `type` or `title`), and make sure `"SchemaKey"` exists in top-level `schemas`.
-- **Objects:** `"type": "object"`, `"properties": { ... }`, optional `"required": ["fieldA"]` (every required field should exist in `properties`).
-- **Arrays:** `"type": "array"`, `"items": { ... }`.
-- **Enums:** Use **`"enumValues": ["OPEN", "CLOSED"]`** *(note the key name is `enumValues`, not `enum`)*.
-- **Constraints (all optional):** `format` (e.g. `int32`, `int64`, `uuid`, `email`, `date-time`), `nullable`, `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`, `example`.
+- To reference an entry in `schemas`, use `{"ref": "SchemaKey"}` on its own, with no sibling fields like `type` or `title`. `"SchemaKey"` must exist in the top-level `schemas`.
+- Objects use `"type": "object"` and `"properties": { ... }`, with an optional `"required": ["fieldA"]`. Every required field should exist in `properties`.
+- Arrays use `"type": "array"` and `"items": { ... }`.
+- Enums use `"enumValues": ["OPEN", "CLOSED"]`. Note that the key is `enumValues`, not `enum`.
+- All constraints are optional: `format` (such as `int32`, `int64`, `uuid`, `email`, `date-time`), `nullable`, `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`, `example`.
 
-### Clean JSON Tips (Recommended, Not Scary)
+### Keeping the JSON clean
 
-To keep diffs clean and avoid noisy updates when users re-import:
-- **Omit unused fields** instead of writing `null`, `false`, `""`, `[]`, or `{}` (except top-level `"endpoints": []`, which is always required).
-- **Sort deterministically:** sort `endpoints` by `(path, method, id)` and sort `schemas` keys alphabetically.
-- **Keep whole numbers clean:** emit `1` rather than `1.0` for integer limits like `minLength` or `minimum`.
-- **Break circular DTO references:** put named models in `schemas` and point to them with `{"ref": "..."}` (and cap recursion depth, e.g. 5 levels).
-- **Exclude `/apiro/manifest` itself** so the manifest doesn't list its own metadata endpoint.
+These are recommendations. They keep diffs small and avoid noisy updates when users re-import.
+
+- Leave out unused fields instead of writing `null`, `false`, `""`, `[]` or `{}`. The one exception is the top-level `"endpoints": []`, which is always required.
+- Sort `endpoints` by `(path, method, id)` and sort `schemas` keys alphabetically.
+- Write integer limits such as `minLength` or `minimum` as `1`, not `1.0`.
+- For circular DTO references, put named models in `schemas` and point to them with `{"ref": "..."}`. Cap the recursion depth, for example at 5 levels.
+- Exclude `/apiro/manifest` so the manifest doesn't list itself.
 
 ---
 
-## 4. Quick Starting Ideas by Ecosystem
+## 4. Starting points by ecosystem
 
-These are **starting hints**, not strict rules—implement whatever fits your framework best:
+These are hints, not rules. Use whatever fits your framework.
 
 ### Python (Django / DRF / FastAPI / Flask)
-- **Django / DRF:** Walk `django.urls.get_resolver().url_patterns`. Convert `<int:id>` / `<uuid:pk>` / `<slug:slug>` to `{id}` with matching `schema.type`/`format`. Read DRF `Serializer.get_fields()` for body schemas and `permission_classes` (`AllowAny` vs `IsAuthenticated`) for `security`.
-- **FastAPI:** Walk `app.routes` (`APIRoute`) and read Pydantic v2 `BaseModel.model_fields` directly.
-- **Token check:** `hmac.compare_digest(expected.encode(), provided.encode())`.
+- Django / DRF: walk `django.urls.get_resolver().url_patterns`. Convert `<int:id>`, `<uuid:pk>` and `<slug:slug>` to `{id}` with a matching `schema.type` and `format`. Read DRF `Serializer.get_fields()` for body schemas and `permission_classes` (`AllowAny` vs `IsAuthenticated`) for `security`.
+- FastAPI: walk `app.routes` (`APIRoute`) and read Pydantic v2 `BaseModel.model_fields`.
+- Token check: `hmac.compare_digest(expected.encode(), provided.encode())`.
 
 ### C# / .NET (ASP.NET Core)
-- Inject `IApiDescriptionGroupCollectionProvider` (supports both MVC Controllers and Minimal APIs) and map `app.MapApiroManifest()`.
-- Translate `{id:int}` / `{id:guid}` route constraints to `{id}` + schema types.
-- Read `[JsonPropertyName]`, `[JsonIgnore]`, `DataAnnotations` (`[Required]`, `[StringLength]`, `[Range]`, `[EmailAddress]`, `[RegularExpression]`), and `[Authorize]` / `[AllowAnonymous]`.
-- **Token check:** `CryptographicOperations.FixedTimeEquals(...)`.
+- Inject `IApiDescriptionGroupCollectionProvider`, which supports both MVC controllers and Minimal APIs, and map `app.MapApiroManifest()`.
+- Translate `{id:int}` and `{id:guid}` route constraints to `{id}` plus schema types.
+- Read `[JsonPropertyName]`, `[JsonIgnore]`, `DataAnnotations` (`[Required]`, `[StringLength]`, `[Range]`, `[EmailAddress]`, `[RegularExpression]`), `[Authorize]` and `[AllowAnonymous]`.
+- Token check: `CryptographicOperations.FixedTimeEquals(...)`.
 
 ### Go (`net/http` 1.22+, Gin, Echo, Fiber)
-- Read routes from `engine.Routes()` (Gin) or `e.Routes()` (Echo) and convert `:id` → `{id}`.
-- Because Go handlers don't carry request-body struct types at runtime, an optional helper like `apiro.Describe(method, path, MyRequestStruct{})` lets you inspect struct tags (`json:"..."`, `validate:"..."`, `binding:"..."`) with `reflect`.
-- **Token check:** `subtle.ConstantTimeCompare([]byte(expected), []byte(provided)) == 1`.
+- Read routes from `engine.Routes()` (Gin) or `e.Routes()` (Echo) and convert `:id` to `{id}`.
+- Go handlers don't carry request body struct types at runtime. An optional helper like `apiro.Describe(method, path, MyRequestStruct{})` lets you read struct tags (`json:"..."`, `validate:"..."`, `binding:"..."`) with `reflect`.
+- Token check: `subtle.ConstantTimeCompare([]byte(expected), []byte(provided)) == 1`.
 
 ### Node.js / TypeScript (NestJS, Express, Fastify)
-- **NestJS:** Inspect `ModulesContainer` + `MetadataScanner` + `class-validator` metadata.
-- **Fastify:** Hook `onRoute` to read route paths and JSON Schema (`schema.body`, `schema.querystring`, `schema.params`) directly.
-- **Express:** Walk `app._router.stack` (optionally pairing with Zod / Joi / TypeBox schemas).
-- **Token check:** `crypto.timingSafeEqual(...)`.
+- NestJS: inspect `ModulesContainer`, `MetadataScanner` and `class-validator` metadata.
+- Fastify: hook `onRoute` to read route paths and JSON Schema (`schema.body`, `schema.querystring`, `schema.params`).
+- Express: walk `app._router.stack`, optionally with Zod, Joi or TypeBox schemas.
+- Token check: `crypto.timingSafeEqual(...)`.
 
 ---
 
-## 5. How to Test Your SDK
+## 5. Testing your SDK
 
-You don't need Java or Maven to verify your SDK—just test directly against **Apiro Desktop** or **Apiro CLI**:
+You don't need Java or Maven. Test directly against Apiro Desktop or Apiro CLI:
 
 ```bash
 # 1. Verify the HTTP endpoint and token
@@ -198,12 +200,12 @@ apiro doctor my-sdk-test
 apiro update my-sdk-test --token dev-token
 ```
 
-*(Optional)* If you want strict schema validation against the reference validator, you can also run your JSON through `ManifestValidator.validate(...)` in `apiro-spec`.
+If you want strict schema validation, you can also run your JSON through the reference validator, `ManifestValidator.validate(...)` in `apiro-spec`.
 
 ---
 
-## 6. Join In & Share Your SDK
+## 6. Share your SDK
 
-Built an Apiro SDK (or even an early prototype) for Python, .NET, Go, Node.js, PHP, Ruby, or another stack?
+Have you built an Apiro SDK, or an early prototype, for Python, .NET, Go, Node.js, PHP, Ruby or another stack?
 
-Open a thread on **[flexitech-mm/apiro/issues](https://github.com/flexitech-mm/apiro/issues)** with a link to your repository—we'd love to test it with you and feature community SDKs on the official Apiro website and documentation!
+Open a thread on [flexitech-mm/apiro/issues](https://github.com/flexitech-mm/apiro/issues) with a link to your repository. We'd love to test it with you and feature community SDKs on the official Apiro website and documentation.
