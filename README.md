@@ -16,7 +16,7 @@ Apiro SDK reads your Spring MVC or Spring Boot controllers at runtime and serves
 ## Why Apiro SDK?
 
 - `apiro-spec` has no dependencies. `apiro-spring-webmvc` and `apiro-spring-boot-starter` don't pull in Jackson, Gson, the Servlet API (`javax.servlet` / `jakarta.servlet`) or JavaFX, and CI enforces this with `maven-enforcer-plugin`.
-- The same artifact works across Spring generations. It's compiled to Java 8 bytecode and tested in CI on Spring Boot 2.7 to 4.1 and Spring Framework 5.3 to 7.0.
+- The same artifact works across Spring generations. It's compiled to Java 8 bytecode and tested in CI on Spring Boot 2.7 to 4.1 and Spring Framework 4.0 to 7.0 (tested in CI on 4.3 through 7.0).
 - It's off unless you set `apiro.enabled=true`. Requests need an `X-Apiro-Token` header, which is checked in constant time, and a random token is generated if you don't set one. Responses are sent with `Cache-Control: no-store`, and you get a startup warning if it's enabled outside a development profile (`dev`, `development`, `local`, `test`).
 - You don't need custom annotations. It reads standard Spring MVC mappings, `@PathVariable`, `@RequestParam`, `@RequestHeader`, `@CookieValue`, `@RequestPart`, `@RequestBody`, `MultipartFile`, `javax.validation` / `jakarta.validation` constraints, Jackson `@JsonProperty` / `@JsonIgnore`, and Spring Security / JSR-250 annotations.
 
@@ -161,6 +161,7 @@ Every commit is tested in [GitHub Actions](.github/workflows/build.yml):
 | --- | --- | --- |
 | Spring Boot (`apiro-spring-boot-starter`) | `2.7.18` | JDK 8, JDK 17 |
 | Spring Boot (`apiro-spring-boot-starter`) | `3.2.12`, `3.5.16`, `4.0.7`, `4.1.2` | JDK 17 |
+| Plain Spring MVC (`apiro-spring-webmvc`) | `4.3.30.RELEASE` | JDK 8 |
 | Plain Spring MVC (`apiro-spring-webmvc`) | `5.3.39`, `6.2.0`, `7.0.0` | JDK 17 |
 | Core model (`apiro-spec`) | No dependencies | JDK 8+ |
 

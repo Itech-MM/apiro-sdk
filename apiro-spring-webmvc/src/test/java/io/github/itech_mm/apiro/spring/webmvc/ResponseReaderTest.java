@@ -26,7 +26,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.HandlerMethod;
 
 class ResponseReaderTest {
@@ -112,7 +111,8 @@ class ResponseReaderTest {
         }
     }
 
-    @RestControllerAdvice
+    @ControllerAdvice
+    @ResponseBody
     public static class Advice {
         @ExceptionHandler(MissingException.class)
         @ResponseStatus(HttpStatus.NOT_FOUND)

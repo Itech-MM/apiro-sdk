@@ -8,7 +8,6 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
 final class ErrorReader {
@@ -26,7 +25,7 @@ final class ErrorReader {
                 if (method.isBridge() || method.isSynthetic()) {
                     continue;
                 }
-                ExceptionHandler declared = AnnotatedElementUtils.findMergedAnnotation(method, ExceptionHandler.class);
+                ExceptionHandler declared = Annotations.findMergedAnnotation(method, ExceptionHandler.class);
                 if (declared == null || !seen.add(signature(method))) {
                     continue;
                 }

@@ -97,7 +97,7 @@ public final class ManifestBuilder {
                     }
                 }
             } catch (RuntimeException | LinkageError error) {
-                warnings.add("Skipped " + mapping.getHandler().getShortLogMessage() + ": " + error);
+                warnings.add("Skipped " + shortLogMessage(mapping.getHandler()) + ": " + error);
             }
         }
         List<ErrorResponse> errors = errors(advice, warnings, schemas);
@@ -164,7 +164,7 @@ public final class ManifestBuilder {
                     .setStatus(result.status() == null ? 200 : result.status())
                     .setContentType(result.contentType()).setSchema(result.schema()));
         } catch (RuntimeException | LinkageError error) {
-            warnings.add("Responses of " + mapping.getHandler().getShortLogMessage() + " skipped: " + error);
+            warnings.add("Responses of " + shortLogMessage(mapping.getHandler()) + " skipped: " + error);
             return Collections.emptyList();
         }
     }
@@ -205,7 +205,7 @@ public final class ManifestBuilder {
             String pattern = declared.isEmpty() ? "/" : declared;
             PathTemplate template = PathTemplate.parse(pattern);
             ParameterReader reader = new ParameterReader(template, mapping.getConsumes(),
-                    handler.getShortLogMessage(), warnings, schemas);
+                    shortLogMessage(handler), warnings, schemas);
             reader.read(handler.getMethodParameters());
             for (String verb : methods) {
                 result.add(new Endpoint()
@@ -241,5 +241,16 @@ public final class ManifestBuilder {
                 .setParams(new ArrayList<>(mapping.getParams()))
                 .setHeaders(new ArrayList<>(mapping.getHeaders()))
                 .setUnsupported(new ArrayList<>(mapping.getUnsupported()));
+    }
+
+    private static String shortLogMessage(HandlerMethod handler) {
+        try {
+            Method method = HandlerMethod.class.getMethod("getShortLogMessage");
+            return String.valueOf(method.invoke(handler));
+        } catch (NoSuchMethodException absent) {
+            return handler.getBeanType().getName() + "#" + handler.getMethod().getName();
+        } catch (ReflectiveOperationException error) {
+            return handler.getBeanType().getName() + "#" + handler.getMethod().getName();
+        }
     }
 }

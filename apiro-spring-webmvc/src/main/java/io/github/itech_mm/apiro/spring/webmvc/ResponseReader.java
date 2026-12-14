@@ -8,7 +8,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletionStage;
 import java.util.Optional;
 import org.springframework.core.ResolvableType;
-import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpEntity;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -101,19 +100,19 @@ final class ResponseReader {
     }
 
     private static Integer status(Class<?> type, Method method, boolean entity) {
-        ResponseStatus found = AnnotatedElementUtils.findMergedAnnotation(method, ResponseStatus.class);
+        ResponseStatus found = Annotations.findMergedAnnotation(method, ResponseStatus.class);
         if (found == null) {
-            found = AnnotatedElementUtils.findMergedAnnotation(type, ResponseStatus.class);
+            found = Annotations.findMergedAnnotation(type, ResponseStatus.class);
         }
         if (found != null) {
-            return found.code().value();
+            return found.value().value();
         }
         return entity ? null : Integer.valueOf(200);
     }
 
     private static boolean hasBody(Class<?> type, Method method) {
-        return AnnotatedElementUtils.hasAnnotation(method, ResponseBody.class)
-                || AnnotatedElementUtils.hasAnnotation(type, ResponseBody.class);
+        return Annotations.hasAnnotation(method, ResponseBody.class)
+                || Annotations.hasAnnotation(type, ResponseBody.class);
     }
 
     private static String contentType(Schema schema) {

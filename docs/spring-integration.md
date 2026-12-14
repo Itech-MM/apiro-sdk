@@ -3,7 +3,7 @@
 There are three ways to use Apiro SDK, depending on your stack:
 
 1. Spring Boot starter (`apiro-spring-boot-starter`): recommended for Spring Boot 2.7 to 4.1.
-2. Plain Spring MVC (`apiro-spring-webmvc` with `@EnableApiro`): for Spring Framework 5.3 to 7.0 applications that don't use Boot.
+2. Plain Spring MVC (`apiro-spring-webmvc` with `@EnableApiro` or XML bean registration): for Spring Framework 4.0 to 7.0 applications that don't use Boot.
 3. Programmatic API (`ManifestBuilder`, `ManifestJsonWriter`, `apiro-spec`): for custom tooling, tests or build-time generation.
 
 ---
@@ -57,6 +57,18 @@ public class DevApiroConfig {
 ```
 
 > In plain Spring MVC, `@EnableApiro` always imports `ApiroWebMvcConfiguration`. Use `@Profile("dev")` in place of `apiro.enabled=true`.
+
+### Spring 4 XML configuration
+
+For legacy Spring 4 XML applications (`dispatcher-servlet.xml` with `<mvc:annotation-driven/>`), register `ApiroWebMvcConfiguration` inside a `dev` profile block alongside `<context:annotation-config/>`:
+
+```xml
+<beans profile="dev">
+    <context:annotation-config/>
+    <context:property-placeholder location="classpath:apiro.properties" ignore-unresolvable="true"/>
+    <bean class="io.github.itech_mm.apiro.spring.webmvc.ApiroWebMvcConfiguration"/>
+</beans>
+```
 
 ---
 

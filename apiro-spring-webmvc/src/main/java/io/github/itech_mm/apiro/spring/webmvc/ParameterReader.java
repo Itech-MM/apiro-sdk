@@ -76,7 +76,7 @@ final class ParameterReader {
         if (optional) {
             type = type.getGeneric(0);
         }
-        Class<?> raw = type.resolve(Object.class);
+        Class<?> raw = Annotations.resolve(type, Object.class);
         PathVariable path = parameter.getParameterAnnotation(PathVariable.class);
         RequestParam query = parameter.getParameterAnnotation(RequestParam.class);
         RequestHeader header = parameter.getParameterAnnotation(RequestHeader.class);
@@ -84,25 +84,25 @@ final class ParameterReader {
         RequestPart part = parameter.getParameterAnnotation(RequestPart.class);
         RequestBody requestBody = parameter.getParameterAnnotation(RequestBody.class);
         if (path != null) {
-            String name = name(parameter, path.name(), path.value(), raw);
+            String name = name(parameter, Annotations.string(path, "name"), path.value(), raw);
             if (name != null && template.variables().containsKey(name)) {
                 Parameter found = path(name, type);
                 Constraints.apply(parameter.getParameterAnnotations(), found.getSchema());
                 add(found);
             }
         } else if (query != null) {
-            named(parameter, name(parameter, query.name(), query.value(), raw), location(type), type,
+            named(parameter, name(parameter, Annotations.string(query, "name"), query.value(), raw), location(type), type,
                     query.required() && !optional, query.defaultValue());
         } else if (header != null) {
             if (raw != HttpHeaders.class) {
-                named(parameter, name(parameter, header.name(), header.value(), raw), ParameterLocation.HEADER, type,
+                named(parameter, name(parameter, Annotations.string(header, "name"), header.value(), raw), ParameterLocation.HEADER, type,
                         header.required() && !optional, header.defaultValue());
             }
         } else if (cookie != null) {
-            named(parameter, name(parameter, cookie.name(), cookie.value(), raw), ParameterLocation.COOKIE, type,
+            named(parameter, name(parameter, Annotations.string(cookie, "name"), cookie.value(), raw), ParameterLocation.COOKIE, type,
                     cookie.required() && !optional, cookie.defaultValue());
         } else if (part != null) {
-            String name = name(parameter, part.name(), part.value(), raw);
+            String name = name(parameter, Annotations.string(part, "name"), part.value(), raw);
             if (name != null) {
                 add(new Parameter().setName(name).setIn(ParameterLocation.PART)
                         .setRequired(part.required() && !optional)
@@ -128,7 +128,7 @@ final class ParameterReader {
     private void named(MethodParameter parameter, String name, String location, ResolvableType type,
                        boolean required, String defaultValue) {
         if (name == null) {
-            if (!Map.class.isAssignableFrom(type.resolve(Object.class))) {
+            if (!Map.class.isAssignableFrom(Annotations.resolve(type, Object.class))) {
                 warnings.add(where + ": parameter " + parameter.getParameterIndex()
                         + " has no name, compile with -parameters");
             }
@@ -143,10 +143,10 @@ final class ParameterReader {
     }
 
     private String name(MethodParameter parameter, String name, String value, Class<?> raw) {
-        if (!name.isEmpty()) {
+        if (name != null && !name.isEmpty()) {
             return name;
         }
-        if (!value.isEmpty()) {
+        if (value != null && !value.isEmpty()) {
             return value;
         }
         if (Map.class.isAssignableFrom(raw)) {
@@ -191,11 +191,11 @@ final class ParameterReader {
     }
 
     private static boolean isFile(ResolvableType type) {
-        Class<?> raw = type.resolve(Object.class);
+        Class<?> raw = Annotations.resolve(type, Object.class);
         if (raw.isArray()) {
-            raw = type.getComponentType().resolve(Object.class);
+            raw = Annotations.resolve(type.getComponentType(), Object.class);
         } else if (Iterable.class.isAssignableFrom(raw)) {
-            raw = type.as(Iterable.class).getGeneric(0).resolve(Object.class);
+            raw = Annotations.resolve(type.as(Iterable.class).getGeneric(0), Object.class);
         }
         return SimpleSchemas.isFile(raw);
     }
