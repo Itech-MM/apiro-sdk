@@ -8,6 +8,7 @@ Complete example fixtures are bundled in [`apiro-spec/src/main/resources/example
 - `conditions.json` — Mapping `params` / `headers` conditions
 - `generics.json` — Generic wrapper DTOs (e.g. `ApiResponse<T>`)
 - `methodless.json` — `@RequestMapping` without an explicit HTTP method
+- `responses.json` — Per-endpoint `responses` and global `@ControllerAdvice` / `@ExceptionHandler` `errors`
 - `security.json` — Class-level, method-level, and meta-annotation security rules
 
 ---
@@ -20,7 +21,7 @@ Complete example fixtures are bundled in [`apiro-spec/src/main/resources/example
   "source": "runtime",
   "generator": {
     "name": "apiro-spring-webmvc",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "framework": "spring-webmvc",
     "frameworkVersion": "6.2.0"
   },
@@ -31,6 +32,7 @@ Complete example fixtures are bundled in [`apiro-spec/src/main/resources/example
     "servletPath": "/api"
   },
   "endpoints": [ ... ],
+  "errors": [ ... ],
   "schemas": { ... }
 }
 ```
@@ -43,6 +45,7 @@ Complete example fixtures are bundled in [`apiro-spec/src/main/resources/example
 | `generatedAt` | UTC ISO-8601 timestamp truncated to seconds. |
 | `application` | Optional application metadata (`name`, `contextPath`, `servletPath`). |
 | `endpoints` | Sorted list of detected HTTP endpoints. |
+| `errors` | Optional list of global error responses (`exception`, `status`, `contentType`, `schema`, `handler`) detected from `@ControllerAdvice` / `@ExceptionHandler` methods. |
 | `schemas` | Map of named object schemas referenced via `{"ref": "<schemaKey>"}`. |
 
 ---
@@ -63,6 +66,7 @@ Each controller handler method (expanded per HTTP method and URL pattern) produc
 | `conditions` | Mapping `params` / `headers` conditions when declared on `@RequestMapping`. |
 | `parameters` | Detected `path`, `query`, `header`, `cookie`, and `part` parameters. |
 | `body` | Detected `@RequestBody` payload (`contentType`, `required`, `schema`). |
+| `responses` | Optional list of declared HTTP responses (`status` 100–599, `contentType`, `schema`) inferred from return types and `@ResponseStatus`. |
 | `security` | Detected authorization and configured authentication metadata (when declared). |
 | `handler` | Reflection metadata (`className`, `methodName`, `parameterTypes`). |
 

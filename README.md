@@ -38,20 +38,20 @@
 <dependency>
     <groupId>io.github.itech-mm.apiro</groupId>
     <artifactId>apiro-spring-boot-starter</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
 </dependency>
 ```
 
 **Gradle (Kotlin DSL — `build.gradle.kts`):**
 
 ```kotlin
-implementation("io.github.itech-mm.apiro:apiro-spring-boot-starter:1.0.0")
+implementation("io.github.itech-mm.apiro:apiro-spring-boot-starter:1.0.1")
 ```
 
 **Gradle (Groovy DSL — `build.gradle`):**
 
 ```groovy
-implementation 'io.github.itech-mm.apiro:apiro-spring-boot-starter:1.0.0'
+implementation 'io.github.itech-mm.apiro:apiro-spring-boot-starter:1.0.1'
 ```
 
 ### 2. Enable in your development profile
@@ -103,7 +103,7 @@ If you are not using Spring Boot, depend on `apiro-spring-webmvc` and add `@Enab
 <dependency>
     <groupId>io.github.itech-mm.apiro</groupId>
     <artifactId>apiro-spring-webmvc</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
 </dependency>
 ```
 

@@ -109,6 +109,7 @@ If your SDK exposes a live HTTP endpoint (so developers can connect directly fro
 | `source` | Optional | `"runtime"`, `"build"`, or `"openapi"`. |
 | `generatedAt` | Optional | UTC ISO-8601 timestamp (e.g. `"2026-12-14T10:15:30Z"`). |
 | `application` | Optional | `{ "name", "contextPath", "servletPath" }` (omit if empty). |
+| `errors` | Optional | Global error responses (`{ "exception", "status", "contentType", "schema", "handler" }`) from global exception handlers. |
 | `schemas` | Optional | Map of reusable named object schemas referenced via `{"ref": "<key>"}` (max 500 entries). |
 
 ### Endpoint Fields
@@ -127,6 +128,7 @@ If your SDK exposes a live HTTP endpoint (so developers can connect directly fro
 | `conditions` | Optional | `{ "params": [...], "headers": [...] }` if the framework supports header/query route conditions. |
 | `parameters` | Optional | Array of `{ "name", "in", "required", "defaultValue", "description", "schema" }`. Allowed `in` values: `"path"`, `"query"`, `"header"`, `"cookie"`, `"form"`, `"part"`. Every `{var}` in `path` should have a matching `"in": "path"` entry with `"required": true`. |
 | `body` | Optional | `{ "contentType", "required", "schema" }`. |
+| `responses` | Optional | Declared endpoint responses (`[{ "status": 200, "contentType": "application/json", "schema": { ... } }]`, status `100`–`599`). |
 | `security` | Optional | `{ "authentication": { "status": "declared", "schemes": ["bearer"], "source": "configuration" }, "authorization": { "status": "declared", "access": "restricted" | "open", "source": "method-annotation" | "class-annotation" } }`. |
 | `handler` | Optional | `{ "className", "methodName", "parameterTypes": [...] }`. |
 

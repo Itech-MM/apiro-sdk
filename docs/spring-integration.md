@@ -10,7 +10,7 @@ Apiro SDK supports three integration modes depending on your stack:
 
 ## 1. Spring Boot Starter
 
-Add `io.github.itech-mm.apiro:apiro-spring-boot-starter:1.0.0` and set `apiro.enabled=true` in your dev profile.
+Add `io.github.itech-mm.apiro:apiro-spring-boot-starter:1.0.1` and set `apiro.enabled=true` in your dev profile.
 
 `ApiroAutoConfiguration` is registered via `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` and activates when both conditions hold:
 - `apiro.enabled=true`
@@ -26,7 +26,7 @@ It imports `ApiroWebMvcConfiguration`, which registers:
 
 ## 2. Plain Spring MVC (`@EnableApiro`)
 
-Add `io.github.itech-mm.apiro:apiro-spring-webmvc:1.0.0` and annotate one of your Spring `@Configuration` classes with `@EnableApiro`:
+Add `io.github.itech-mm.apiro:apiro-spring-webmvc:1.0.1` and annotate one of your Spring `@Configuration` classes with `@EnableApiro`:
 
 ```java
 import io.github.itech_mm.apiro.spring.webmvc.EnableApiro;
